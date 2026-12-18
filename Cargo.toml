@@ -7,8 +7,30 @@ license = "MIT"
 description = "SSH automation tool (russh-based, ssh-compatible CLI)"
 
 [dependencies]
-russh = { version = "0.65", default-features = false, features = ["rsa", "ring", "flate2"] }
-ssh-key = "0.7.0-rc.10"
+# russh 0.66 feature-gates the optional algorithms (0.65 compiled all of
+# them in). With `default-features = false` you only get a minimal
+# Ed25519 + Curve25519 + ChaCha20-Poly1305 build, so the algorithm list
+# is spelled out here to keep the same negotiation set as before:
+# aes-cbc/ctr/gcm, dh-group*, ecdh, mlkem, ecdsa, rsa, mldsa, sha1.
+# `cipher-3des`, `kex-sntrup` and `key-dsa` stay off — ssh-dss and
+# sntrup761 are opt-in upstream and DSA is long deprecated.
+# `flate2` is a no-op feature now (the crate itself is unconditional),
+# kept so the intent stays readable.
+#
+# `ring` instead of the new `default` (= aws-lc-rs): aws-lc-sys needs a C
+# toolchain, and its NASM requirement would show up on the Windows CI
+# jobs. ring is pure Rust and needs nothing extra.
+#
+# 0.66 also carries two security fixes worth having: GHSA-x27v-4rm5-89m6
+# (a host cert signed by a trusted CA could be used to log in as a user,
+# and a user cert could be accepted as the server's host key) and
+# GHSA-x28r-6p66-v6mv (the russh agent server reported SUCCESS for
+# LOCK with an empty passphrase but never locked).
+russh = { version = "0.66", default-features = false, features = ["ring", "flate2", "cipher-aes-cbc", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "kex-mlkem", "kex-mlkem-nistp", "key-ecdsa", "key-mldsa", "key-rsa", "key-encryption", "hash-sha1"] }
+# russh 0.66 wants ssh-key ^0.7, i.e. the 0.7.0 release instead of the
+# 0.7.0-rc.12 pre-release that 0.65 pinned. Declared here to keep a
+# single ssh-key version in the tree.
+ssh-key = "0.7"
 tokio = { version = "1.54", features = ["full"] }
 log = "0.4"
 env_logger = "0.11"

@@ -23,6 +23,17 @@ no advantage over `ring` for this project's build matrix.
 | ring    | ✅    | ✅    | ✅ (needs NASM) | ✅ |
 | aws-lc-rs | ✅ | ✅ | ✅ (needs NASM) | ✅ (needs NASM) |
 
+## russh 0.66 feature flags
+
+russh 0.66 feature-gates the optional algorithms and made `aws-lc-rs` part
+of its `default` feature set. The dependency therefore keeps
+`default-features = false` and names `ring` explicitly, so the backend
+stays the same as before and no C toolchain is pulled in. The algorithm
+features (`cipher-aes-*`, `kex-*`, `key-*`, `hash-sha1`) are listed
+explicitly in `Cargo.toml` for the same reason — with
+`default-features = false` russh would otherwise only offer
+Ed25519 + Curve25519 + ChaCha20-Poly1305.
+
 ## Windows: NASM requirement
 
 - `ring` on `x86_64-pc-windows-msvc` requires `ml64.exe` or NASM
